@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Condensr - Text Summarizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-ic">[]</span>
+        <span class="logo-tx">Condensr</span>
+      </div>
+      <nav style="display: flex; gap: 8px; margin-left: auto;">
+        <button class="nav-btn active" onclick="showView('summarize', this)">Summarize</button>
+        <button class="nav-btn" onclick="showView('history', this)">History</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="view-summarize">
+    <section class="hero">
+      <h1 class="hero-h1">Summarize text<br>into <em>clarity</em></h1>
+      <p class="hero-sub">Quickly condense articles, documents, and text.</p>
+    </section>
+
+    <main class="main">
+      <div>
+        <div class="panel">
+          <div class="itabs">
+            <button class="itab on" onclick="switchTab('text', this)">Text</button>
+            <button class="itab" onclick="switchTab('url', this)">URL</button>
+            <button class="itab" onclick="switchTab('file', this)">File</button>
+          </div>
+          <div class="ibody">
+            <div id="tab-text">
+              <textarea id="inputText" rows="9" placeholder="Paste your text here..." oninput="updateCC()"></textarea>
+              <div style="font-family: var(--ff-mono); font-size: 10px; color: var(--ink3); text-align: right; margin-top: 5px;" id="char-ct">0 characters</div>
+            </div>
+
+            <div id="tab-url" style="display: none">
+              <input type="url" class="url-inp" id="input-url" placeholder="https://example.com/article">
+              <p class="hint">Paste a public article URL. If the site blocks access, paste the article text directly instead.</p>
+            </div>
+
+            <div id="tab-file" style="display: none">
+              <div class="drop" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault(); this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="handleDrop(event)">
+                <div id="drop-inner">
+                  <div class="drop-inner">
+                    <div class="drop-ic">TXT</div>
+                    <div class="drop-lbl">Drop a file or click to browse</div>
+                    <div class="drop-sub">TXT files only</div>
+                  </div>
+                </div>
+              </div>
+              <input type="file" id="file-input" accept=".txt" style="display: none" onchange="handleFileSelect(this)">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel cpanel">
+          <div class="csec">
+            <label class="clabel">Summary Mode</label>
+            <div class="mgrid">
+              <button class="mbtn on" onclick="setMode('bullet_points', this)"><span class="m-lbl">Bullets</span><span class="m-dsc">5 takeaways</span></button>
+              <button class="mbtn" onclick="setMode('short_paragraph', this)"><span class="m-lbl">Paragraph</span><span class="m-dsc">3-5 sentences</span></button>
+              <button class="mbtn" onclick="setMode('tldr', this)"><span class="m-lbl">TLDR</span><span class="m-dsc">One sentence</span></button>
+            </div>
+          </div>
+
+          <div class="crow">
+            <div class="csec half">
+              <label class="clabel">Length - <span class="cv" id="len-label">medium</span></label>
+              <input type="range" min="0" max="2" step="1" value="1" id="len-slider" oninput="setLength(this.value)">
+              <div class="slbls">
+                <span id="ll0">short</span>
+                <span id="ll1" class="on">medium</span>
+                <span id="ll2">detailed</span>
+              </div>
+            </div>
+            <div class="csec half">
+              <label class="clabel">Tone</label>
+              <div class="tgrp">
+                <button class="tbtn" onclick="setTone('casual', this)">casual</button>
+                <button class="tbtn on" onclick="setTone('professional', this)">professional</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="csec">
+            <label class="clabel">Output Language</label>
+            <select id="lang-select">
+              <option value="english">English</option>
+              <option value="hindi">Hindi</option>
+              <option value="kannada">Kannada</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn" id="gen-btn" onclick="summarizeText()">Summarize</button>
+        <div id="err-box" style="background: #fdf3f2; border: 1px solid #f5c6c2; border-radius: var(--r-md); padding: 10px 13px; font-size: 12px; color: #c0392b; font-family: var(--ff-mono); line-height: 1.5; margin-top: 9px; display: none;"></div>
+      </div>
+
+      <div class="out-wrap">
+        <div id="out-placeholder" class="out-ph" style="display: flex">
+          <div class="ph-ic">[]</div>
+          <p>Your summary will appear here</p>
+          <span>Select options and hit Summarize</span>
+        </div>
+        <div id="out-card" class="out-card" style="display: none">
+          <div class="stats">
+            <div class="st"><span class="st-lbl">Original</span><span class="st-val" id="s-orig">-</span></div>
+            <span class="st-arr">-&gt;</span>
+            <div class="st"><span class="st-lbl">Summary</span><span class="st-val" id="s-sum">-</span></div>
+            <div class="st"><span class="st-lbl">Reduction</span><span class="st-val hl" id="s-pct">-</span></div>
+          </div>
+          <div id="output"></div>
+          <div class="acts">
+            <button class="abtn" onclick="exportTxt()">Export .txt</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="view-history" style="display: none">
+    <section class="hero" style="padding-bottom: 1.5rem">
+      <h1 class="hero-h1" style="font-size: clamp(24px, 4vw, 40px)">Summary History</h1>
+      <p class="hero-sub">Your recent summaries.</p>
+    </section>
+    <div class="history-view">
+      <div class="hist-hdr">
+        <h2 class="hist-title" id="hist-count"></h2>
+        <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+      </div>
+      <div id="hist-empty" class="hist-empty" style="display: none">No summaries yet.</div>
+      <div class="hist-list" id="hist-list"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>Condensr - Fast text summarization</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
